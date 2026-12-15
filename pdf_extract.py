@@ -21,9 +21,12 @@ def main():
     if reader.is_encrypted or not 1<=len(reader.pages)<=50: raise ValueError('Invalid PDF')
     parts=[];remaining=60000
     for page in reader.pages:
+        # Text extraction can skip streams on pages without fonts. Validate
+        # them under the worker's limits even after the text budget is spent.
+        page.get_contents()
+        if remaining <= 0: continue
         value=(page.extract_text() or '')[:remaining]
         parts.append(value);remaining-=len(value)+1
-        if remaining<=0:break
     print(json.dumps('\n'.join(parts)[:60000]))
 
 if __name__=='__main__':
